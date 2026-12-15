@@ -1,45 +1,48 @@
 function cfg = config()
-%CONFIG All file paths and analysis parameters for the LCPM pipeline.
-%   cfg = config() returns a struct with every path and threshold used by
-%   main.m and the functions under func/. The thresholds are kept as
-%   separate fields so the pipeline generalizes beyond the settings used
-%   in the manuscript; change them here instead of editing the code.
+%   CONFIG  Configuration of the LCPM pipeline.
+%
+%   Function: define all file paths, thresholds and random seeds used by the
+%   pipeline.
+%
+%   Required input files:
+%     ROISignals MDD/ROISignals_S<site>-<session>-<id>.mat
+%         resting-state ROI time series for each subject
+%     y-SI MDD.xlsx
+%         columns: subject id, binary label, HAMD-17 item 3, HAMD-17 total,
+%         sex, age, years of education
+%     SRDN ROI.xlsx
+%         columns: ROI index, ROI name, MNI x/y/z, functional network
 
-%% File paths
-% Paths are resolved relative to the project root (the folder containing
-% this config.m), so the project can be moved without editing the code.
-% Only data_root may need to point to your local copy of the dataset.
 project_root = fileparts(mfilename('fullpath'));
-data_root    = fullfile(project_root, '..', 'REST-meta-MDD');
+data_root = fileparts(project_root);
 
-cfg.data_dir       = fullfile(data_root, 'ROISignals MDD (all 2)');
+cfg.code_dir = project_root;
+cfg.data_dir = fullfile(data_root, 'ROISignals MDD');
+cfg.label_file = fullfile(data_root, 'y-SI MDD.xlsx');
 cfg.roi_table_file = fullfile(data_root, 'SRDN ROI.xlsx');
-cfg.label_file     = fullfile(data_root, 'y-SI MDD (all 2).xlsx');
-cfg.output_dir     = fullfile(project_root, 'output');
+cfg.output_dir = fullfile(project_root, 'output');
 
-%% Dataset
-cfg.n_subjects = 183;   % must match the number of ROISignals_*.mat files
+cfg.label_column = 2;
+cfg.covariate_columns = [4 5 6 7];
+cfg.subject_id_column = 1;
 
-% Column indices in the label spreadsheet (no header row):
-cfg.label_column      = 2;          % binary outcome: 1 = suicide risk, 0 = no risk
-cfg.covariate_columns = [4 5 6 7];  % [HAMD total, sex, age, education]
+cfg.p_threshold = 0.8;
+cfg.class_threshold = 0.50;
+cfg.n_iterations = 1000;
+cfg.n_folds = 10;
+cfg.seed = 0;
+cfg.stable_fraction = 1.0;
+cfg.high_degree_threshold = 10;
 
-%% Model parameters (thresholds are separate on purpose)
-cfg.p_threshold     = 0.15;  % feature selection: point-biserial correlation p-value cutoff
-cfg.class_threshold = 0.40;  % classification: probability cutoff for predicted labels
-cfg.freq_threshold  = 0.90;  % consensus pattern: fraction of iterations x folds defining high-frequency edges
+cfg.n_permutations = 1000;
+cfg.split_max_attempts = 2000;
+cfg.perm_split_max_attempts = 5000;
 
-cfg.n_iterations    = 1000;  % repetitions of the k-fold cross-validation
-cfg.n_folds         = 10;    % folds in each cross-validation iteration
-cfg.min_valid_folds = 3;     % minimum number of valid folds for an iteration to be retained
+cfg.sharp_J = 60;
+cfg.sharp_K = 5;
+cfg.sharp_seed = 20261206;
+cfg.sharp_max_half_attempts = 2000;
+cfg.sharp_max_inner_attempts = 5000;
 
-%% Permutation test
-cfg.permutation_seed = 0;    % seed for label shuffling; one permutation is run per
-                             % original repeated-CV split, so the number of
-                             % permutations equals cfg.n_iterations
-
-%% Virtual lesion analysis
-cfg.parallel    = false;     % use parfor over networks (requires Parallel Computing Toolbox)
-cfg.fdr_correct = true;      % Benjamini-Hochberg FDR correction across networks
-cfg.fdr_q       = 0.05;
+cfg.n_workers = 16;
 end
